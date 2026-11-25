@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { LayoutDashboard, Package, Plus, ReceiptText, Wallet, BarChart3, DatabaseBackup, Settings, LogOut } from 'lucide-react'
+import {
+  LayoutDashboard, Package, Plus, ReceiptText, Wallet, BarChart3,
+  DatabaseBackup, Settings, LogOut, Menu, History,
+} from 'lucide-react'
 import { supabase } from '../supabase'
 import { Backdrop } from './ui'
 
-const links = [
+// Desktop top bar: every page
+const allLinks = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/products', label: 'Products', icon: Package },
   { to: '/new-bill', label: 'New Bill', icon: Plus },
@@ -15,8 +19,21 @@ const links = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
+// Phone bottom bar: the five pages used most
+const BOTTOM = ['/dashboard', '/new-bill', '/bills', '/credit', '/settings']
+const bottomLinks = allLinks.filter(l => BOTTOM.includes(l.to))
+
+// Phone top menu (the menu icon): everything else
+const menuLinks = [
+  { to: '/products', label: 'Products', icon: Package },
+  { to: '/stock-history', label: 'Stock history', icon: History },
+  { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/backup', label: 'Backup', icon: DatabaseBackup },
+]
+
 export default function ProtectedLayout() {
   const [session, setSession] = useState(undefined) // undefined = still checking
+  const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -25,6 +42,9 @@ export default function ProtectedLayout() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
     return () => listener.subscription.unsubscribe()
   }, [])
+
+  // Close the phone menu after a page is chosen
+  useEffect(() => { setMenuOpen(false) }, [location.pathname])
 
   async function logout() {
     await supabase.auth.signOut()
@@ -59,7 +79,7 @@ export default function ProtectedLayout() {
 
           {/* Desktop pill menu */}
           <nav className="hidden md:flex items-center gap-1 rounded-full bg-white/5 border border-white/10 p-1">
-            {links.map(({ to, label, icon: Icon }) => (
+            {allLinks.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -76,6 +96,16 @@ export default function ProtectedLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            {/* Phone: menu button for the pages not in the bottom bar */}
+            <button
+              onClick={() => setMenuOpen(o => !o)}
+              className="md:hidden w-10 h-10 rounded-full grid place-items-center bg-white/5 border border-white/10"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+            >
+              <Menu size={18} />
+            </button>
+
             <button onClick={logout} className="btn btn-ghost px-3 md:px-4" aria-label="Logout">
               <LogOut size={16} />
               <span className="hidden md:inline">Logout</span>
@@ -88,6 +118,29 @@ export default function ProtectedLayout() {
             </div>
           </div>
         </div>
+
+        {/* Phone menu: closes when tapped outside */}
+        {menuOpen && (
+          <>
+            <div className="md:hidden fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
+            <div className="md:hidden absolute left-4 right-4 top-full mt-2 z-40 glass rounded-3xl p-2 anim-pop">
+              {menuLinks.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition ${
+                      isActive ? 'bg-accent text-ink' : 'text-white/80 hover:bg-white/5'
+                    }`
+                  }
+                >
+                  <Icon size={17} strokeWidth={2.2} />
+                  {label}
+                </NavLink>
+              ))}
+            </div>
+          </>
+        )}
       </header>
 
       <main className="max-w-7xl mx-auto px-4 pt-8 pb-28 md:pb-12 print:p-0">
@@ -97,9 +150,9 @@ export default function ProtectedLayout() {
         </div>
       </main>
 
-      {/* Mobile bottom bar */}
+      {/* Phone bottom bar */}
       <nav className="md:hidden fixed bottom-3 inset-x-3 z-40 glass rounded-full flex p-1.5 print:hidden">
-        {links.map(({ to, label, icon: Icon }) => (
+        {bottomLinks.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

@@ -81,7 +81,7 @@ export default function App() {
     else {
       setMessage(`Bill ${data.invoice_no} saved. Total Rs. ${data.total}`)
       loadProducts()
-      loadBills()
+      
     }
   }
 
